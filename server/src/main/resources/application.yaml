@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: oxy-monitor
+
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/oxymonitor
+    username: postgres
+    password: ""
+    pool:
+      max-size: 20
+      max-life-time: 30m
+
+logging:
+  level:
+    cn.feynbin.oxymonitor: INFO
