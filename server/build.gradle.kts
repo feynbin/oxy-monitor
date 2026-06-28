@@ -3,16 +3,48 @@ plugins {
     java
     id("org.springframework.boot")
     id("io.spring.dependency-management")
+    id("org.springframework.boot.aot")
+    id("org.graalvm.buildtools.native") version "1.1.3"
 }
 
 description = "oxy-monitor server"
+
+springBoot {
+    mainClass.set("cn.feynbin.oxymonitor.OxyMonitorApplication")
+}
+
+graalvmNative {
+    binaries {
+        named("main") {
+            mainClass.set("cn.feynbin.oxymonitor.OxyMonitorApplication")
+            buildArgs.add("-march=native")
+            buildArgs.add("-H:AdvancedObfuscation=\"\"")
+            buildArgs.add("-H:+UnlockExperimentalVMOptions")
+            buildArgs.add("-H:-GenLoopSafepoints")
+        }
+    }
+}
+
+tasks.named("nativeCompile") {
+    dependsOn("aotClasses")
+}
+
+tasks.named("generateResourcesConfigFile") {
+    dependsOn("aotClasses")
+}
+
+configurations {
+    named("nativeImageClasspath") {
+        project.dependencies.add(this.name, files(project.layout.buildDirectory.dir("classes/java/aot")))
+        project.dependencies.add(this.name, files(project.layout.buildDirectory.dir("generated/aotResources")))
+    }
+}
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-r2dbc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-webflux")
-    developmentOnly("org.springframework.boot:spring-boot-devtools")
 
     // R2DBC PostgreSQL driver + connection pool
     runtimeOnly("org.postgresql:r2dbc-postgresql")
